@@ -560,3 +560,7 @@ h1 {
 .mine-add input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 16px; }
 .mine-add input:focus { outline: 2px solid var(--gold); outline-offset: 0; }
 .mine-add button { flex: none; height: 40px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--gold); color: #000; font-weight: 700; font-size: 15px; }
+
+/* "Did you mean …?" spelling fix */
+.fix-btn { display: flex; margin: 6px auto 0; }
+.word-detail .fix-btn { margin: 10px 0 0; }

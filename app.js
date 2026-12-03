@@ -34,6 +34,11 @@
 
   // Saved immediately on every change.
   var changeCount = 0;
+  // Device-only bookkeeping: stored, but not a change worth syncing.
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
   function save() {
     changeCount++;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -162,11 +167,23 @@
       if (changed) {
         var bits = [w.tr, w.meaning].filter(Boolean).join(' · ');
         note('add-note', '“' + w.word + '”: ' + bits, 'filled', 7000);
+        if (!w.meaning || lastSpell[w.word]) spellingFor(w.word, lastSpell[w.word]).then(function (sp) {
+          showAddFix(sp, function (fixed) {
+            var cur = byId(created.id);
+            if (cur && renameWord(cur, fixed)) note('add-note', 'Changed to “' + fixed + '”. Looking up…', null, 4000);
+          });
+        });
       } else if (!w.meaning || !w.example) {
         note('add-note', navigator.onLine === false
           ? 'Saved offline. The meaning will be added when you are back online.'
           : LK.lastError ? 'Saved. Dictionary not reachable (' + LK.lastError + '); it will be filled in later.'
           : 'Saved. No dictionary entry found for “' + w.word + '”.', null, 6000);
+        if (navigator.onLine !== false && !LK.lastError) spellingFor(w.word, lastSpell[w.word]).then(function (sp) {
+          showAddFix(sp, function (fixed) {
+            var cur = byId(created.id);
+            if (cur && renameWord(cur, fixed)) note('add-note', 'Changed to “' + fixed + '”. Looking up…', null, 4000);
+          });
+        });
       } else {
         note('add-note', 'Saved.');
       }
@@ -195,6 +212,7 @@
 
   function resetAddFields() {
     clearTimeout(lookupTimer);
+    showAddFix('');
     setLookingUp(false);
     autoFields.forEach(function (f) { f.value = ''; f.dataset.auto = ''; grow(f); });
   }
@@ -208,9 +226,15 @@
   }
   $('add-more').addEventListener('click', function () { if (liveSenses) openSenses(liveSenses.word, liveSenses.senses); });
 
+  function fixTyped(fixed) {
+    $('add-word').value = fixed;
+    $('add-word').dispatchEvent(new Event('input'));
+    $('add-word').focus();
+  }
+
   $('add-word').addEventListener('input', function (e) {
     var typed = e.target.value.trim();
-    liveSenses = null; renderAddMore();
+    liveSenses = null; renderAddMore(); showAddFix('');
     clearTimeout(lookupTimer);
     autoFields.forEach(function (f) { if (f.dataset.auto === 'filled') { f.value = ''; f.dataset.auto = ''; grow(f); } });
     setLookingUp(false);
@@ -226,8 +250,15 @@
           note('add-note', LK.lastError === 'offline' ? 'Offline. Save it now; the meaning is added when you are back online.'
             : LK.lastError ? 'Dictionary not reachable (' + LK.lastError + '). Save it now; it is filled in later.'
             : 'No dictionary entry for “' + typed + '”.', 'warn', 6000);
+          if (navigator.onLine !== false && !LK.lastError) spellingFor(typed).then(function (sp) {
+            if ($('add-word').value.trim() === typed) showAddFix(sp, fixTyped);
+          });
           return;
         }
+        if (res.spell) lastSpell[typed] = res.spell;
+        if (!res.meaning || res.spell) spellingFor(typed, res.spell).then(function (sp) {
+          if ($('add-word').value.trim() === typed) showAddFix(sp, fixTyped);
+        });
         liveSenses = res.senses ? { word: typed, senses: res.senses } : null;
         renderAddMore();
         [[$('add-tr'), res.tr], [$('add-meaning'), res.meaning], [$('add-example'), res.example]].forEach(function (p) {
@@ -237,6 +268,7 @@
     }, 600);
   });
 
+  var lastSpell = {}; // Google's spelling suggestion per looked-up word
   function needsLookup(w) { return !w.meaning || !w.example || !w.tr || !w.senses; }
 
   // Fill a saved word's empty meaning/example/Turkish from the dictionary; user text is never replaced.
@@ -245,6 +277,7 @@
     if (!w || !needsLookup(w)) return Promise.resolve(false);
     return LK.lookup(w.word).then(function (res) {
       var cur = byId(id);
+      if (res && res.spell) lastSpell[w.word] = res.spell;
       if (!res || !cur) return false;
       var changed = false;
       if (!cur.meaning && res.meaning) { cur.meaning = res.meaning; changed = true; }
@@ -257,6 +290,33 @@
       }
       return changed;
     });
+  }
+
+  // Renames a saved word to a corrected spelling; the old word's lookups are dropped and refilled.
+  function renameWord(w, newWord) {
+    var check = L.validateWord(state.words, newWord, w.id);
+    if (!check.ok) return false;
+    w.word = newWord;
+    if (!w.meaning) { delete w.tr; delete w.senses; }
+    delete w.lookupTried;
+    save();
+    fillMissing(w.id);
+    return true;
+  }
+
+  // "Did you mean …?" for words no dictionary knows. Suggestions are remembered per word for this session.
+  var spellCache = {};
+  function spellingFor(word, hint) {
+    var k = word.toLowerCase();
+    if (spellCache[k] !== undefined) return Promise.resolve(spellCache[k]);
+    return LK.suggest(word, hint).then(function (s) { spellCache[k] = s || ''; return spellCache[k]; });
+  }
+  function showAddFix(s, onTap) {
+    var b = $('add-fix');
+    if (!s) { b.hidden = true; b.onclick = null; return; }
+    b.textContent = 'Did you mean “' + s + '”?';
+    b.hidden = false;
+    b.onclick = function () { b.hidden = true; onTap(s); };
   }
 
   // Older words and words saved offline get their missing fields filled when the app opens online.
@@ -275,7 +335,7 @@
         if (navigator.onLine === false) return;
         return new Promise(function (ok) { setTimeout(ok, 250); }).then(function () { return fillMissing(w.id); }).then(function (ok) {
           var cur = byId(w.id);
-          if (cur && needsLookup(cur) && navigator.onLine !== false) { cur.lookupTried = Date.now(); save(); }
+          if (cur && needsLookup(cur) && navigator.onLine !== false) { cur.lookupTried = Date.now(); saveLocal(); }
         });
       });
     }, Promise.resolve()).then(function () { backfilling = false; }, function () { backfilling = false; });
@@ -323,6 +383,10 @@
       sync.gistId = res.gistId;
       if (changeCount !== startedAt) { saveSync(); syncAgain = true; return; } // edited meanwhile: send again
       var words = res.words;
+      // "lookupTried" is this device's own note (never uploaded); keep it, or the retry loop restarts after every sync.
+      var tried = {};
+      state.words.forEach(function (w) { if (w.lookupTried) tried[w.id] = w.lookupTried; });
+      words.forEach(function (w) { if (tried[w.id]) w.lookupTried = tried[w.id]; });
       state.words = words;
       sync.snapshot = SY.snapshotOf(words);
       sync.lastAt = Date.now();
@@ -514,6 +578,15 @@
         var d = el('div', 'word-detail');
         if (w.tr) d.appendChild(el('p', 'word-tr', w.tr));
         if (w.example) d.appendChild(el('p', 'word-example', w.example));
+        if (!w.meaning || lastSpell[w.word]) {
+          var sp = spellCache[w.word.toLowerCase()];
+          if (sp === undefined && navigator.onLine !== false) spellingFor(w.word, lastSpell[w.word]).then(function (r) { if (r && openId === w.id) renderList(); });
+          else if (sp) {
+            var fx = el('button', 'more-btn fix-btn', 'Did you mean “' + sp + '”?'); fx.type = 'button';
+            fx.dataset.action = 'fix'; fx.dataset.fix = sp;
+            d.appendChild(fx);
+          }
+        }
         if (w.senses) {
           var mb = el('button', 'more-btn', moreLabel(w.senses)); mb.type = 'button'; mb.dataset.action = 'senses';
           d.appendChild(mb);
@@ -567,6 +640,10 @@
         markActive();
         save();
         renderList();
+        break;
+      case 'fix':
+        if (renameWord(w, btn.dataset.fix)) renderList();
+        else note('add-note', '“' + btn.dataset.fix + '” is already in your list.', 'warn', 3200);
         break;
       case 'edit':
         openEdit(w);

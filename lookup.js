@@ -8,7 +8,7 @@
   'use strict';
 
   var ENDPOINT = 'https://translate.googleapis.com/translate_a/single' +
-    '?client=gtx&sl=en&tl=tr&hl=en&dt=t&dt=bd&dt=md&dt=ex&dj=1&q=';
+    '?client=gtx&sl=en&tl=tr&hl=en&dt=t&dt=bd&dt=md&dt=ex&dt=qca&dj=1&q=';
 
   function clean(s) {
     return String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -60,9 +60,11 @@
       if (defs.length) senses.en.push({ pos: clean(g.pos), defs: defs });
     });
     if (!tr && senses.tr.length) tr = senses.tr[0].terms[0];
+    var spell = data.spell && clean(data.spell.spell_res);
     if (!meaning && !example && !tr) return null;
     var out = { meaning: meaning, example: example, tr: tr };
     if (senses.tr.length || senses.en.length) out.senses = senses;
+    if (spell && spell.toLowerCase() !== clean(word).toLowerCase()) out.spell = spell;
     return out;
   }
 
@@ -140,6 +142,27 @@
       });
   }
   api.lookup = lookup;
+
+  // A likely correct spelling for a word no dictionary knows, or '' if none.
+  // Google's own suggestion first; otherwise close words from Datamuse, kept only if the dictionary has them.
+  function suggest(word, hint) {
+    word = clean(word);
+    if (!word || typeof fetch !== 'function') return Promise.resolve('');
+    if (hint && hint.toLowerCase() !== word.toLowerCase()) return Promise.resolve(hint);
+    return getJSON('https://api.datamuse.com/sug?max=6&s=' + encodeURIComponent(word), 6000).then(function (list) {
+      var cands = (list || []).map(function (x) { return clean(x.word); }).filter(function (c) {
+        return c && !/\s/.test(c) && c.toLowerCase() !== word.toLowerCase();
+      }).slice(0, 4);
+      return cands.reduce(function (p, c) {
+        return p.then(function (found) {
+          if (found) return found;
+          return getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(c.toLowerCase()), 6000)
+            .then(function (d) { return Array.isArray(d) && d.length ? c.toLowerCase() : ''; }, function () { return ''; });
+        });
+      }, Promise.resolve(''));
+    }, function () { return ''; });
+  }
+  api.suggest = suggest;
 
   return api;
 }));
