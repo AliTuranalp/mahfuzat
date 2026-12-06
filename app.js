@@ -90,8 +90,62 @@
   const loading = {};
   function getJSON(name) {
     if (!loading[name]) loading[name] = fetch(name).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch((e) => (EXTRA[name] ? extraFile(name).then((r) => r.json()) : Promise.reject(e)))
       .catch((e) => { delete loading[name]; throw e; });
     return loading[name];
+  }
+
+  /* The Risale page texts, the English Risale sentences and the Souvenir font are not on the public site.
+     They live in Ali's own secret gist, found with the sync token, downloaded once and kept for offline use. */
+  const EXTRA = {
+    'sayfa.json': 'mahfuzat-sayfa.json', 'en-cumle.json': 'mahfuzat-en-cumle.json',
+    'souvenir.woff2': 'mahfuzat-souvenir.woff2.b64', 'souvenir-b.woff2': 'mahfuzat-souvenir-b.woff2.b64'
+  };
+  const XCACHE = 'mahfuzat-metin';
+  let extraUrls = null;
+  function findExtra() {
+    if (extraUrls) return extraUrls;
+    if (!sync.token) return Promise.reject(new Error('no token'));
+    const h = { Authorization: 'Bearer ' + sync.token, Accept: 'application/vnd.github+json' };
+    extraUrls = (async () => {
+      for (let page = 1; page <= 10; page++) {
+        const r = await fetch('https://api.github.com/gists?per_page=100&page=' + page, { headers: h, cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const list = await r.json();
+        const g = list.find((x) => x.files && x.files['mahfuzat-sayfa.json']);
+        if (g) { const out = {}; Object.keys(g.files).forEach((f) => { out[f] = g.files[f].raw_url; }); return out; }
+        if (list.length < 100) break;
+      }
+      throw new Error('not found');
+    })().catch((e) => { extraUrls = null; throw e; });
+    return extraUrls;
+  }
+  async function extraFile(name) {
+    const c = window.caches ? await caches.open(XCACHE) : null;
+    const key = 'metin/' + name;
+    const hit = c && await c.match(key);
+    if (hit) return hit;
+    const u = (await findExtra())[EXTRA[name]];
+    if (!u) throw new Error('missing');
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(r.status);
+    if (c) await c.put(key, r.clone());
+    return r;
+  }
+  function loadSouvenir() {
+    if (!window.FontFace || !document.fonts) return;
+    document.fonts.load('16px Souv').catch(() => []).then(() => {
+      const faces = [];
+      document.fonts.forEach((f) => { if (f.family.replace(/["']/g, '') === 'Souv') faces.push(f); });
+      if (faces.some((f) => f.status === 'loaded')) return;   // the font file is on this site already
+      [['souvenir.woff2', '400'], ['souvenir-b.woff2', '700']].forEach((x) => {
+        extraFile(x[0]).then((r) => r.text()).then((b64) => {
+          const bin = Uint8Array.from(atob(b64.trim()), (ch) => ch.charCodeAt(0));
+          const face = new FontFace('Souv', bin.buffer, { weight: x[1], display: 'swap' });
+          return face.load().then(() => document.fonts.add(face));
+        }).catch(() => {});
+      });
+    });
   }
 
   function vecizeList() {
@@ -466,15 +520,29 @@
   // Swipe the card: left = next, right = previous.
   let swipe = null;
   $('card').addEventListener('pointerdown', (e) => {
-    swipe = e.pointerType !== 'mouse' && !e.target.closest('button') ? { x: e.clientX, y: e.clientY } : null;
+    swipe = !e.target.closest('button') ? { x: e.clientX, y: e.clientY } : null;
   });
   $('card').addEventListener('pointerup', (e) => {
     if (!swipe) return;
     const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
     swipe = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { if (dx < 0) goNext(); else goPrev(); }
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) {
+      const sel = window.getSelection && window.getSelection();
+      if (sel) sel.removeAllRanges();
+      if (dx < 0) goNext(); else goPrev();
+    }
   });
   $('card').addEventListener('pointercancel', () => { swipe = null; });
+  // Two-finger swipe on a Mac trackpad: one card per gesture.
+  let wheelX = 0, wheelLock = 0;
+  $('card').addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const now = Date.now();
+    if (now < wheelLock) { wheelLock = now + 250; return; }
+    wheelX += e.deltaX;
+    if (Math.abs(wheelX) > 80) { if (wheelX > 0) goNext(); else goPrev(); wheelX = 0; wheelLock = now + 250; }
+  }, { passive: false });
 
   function wordMenu(anchor, w) {
     if (!w) return;
@@ -1064,6 +1132,7 @@
     if (tab === 'liste') renderList();
   }, () => {});
   setTimeout(() => { if (state.words.some((w) => !w.learned)) loadEnglish(); }, 1200);
+  setTimeout(loadSouvenir, 300);
   setTimeout(() => { renderSync(); scheduleSync(600); }, 0);
   if (navigator.onLine !== false) setTimeout(backfill, 2000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'calis' && !cur) nextCard(); });

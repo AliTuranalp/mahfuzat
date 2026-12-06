@@ -1,6 +1,6 @@
 /* Offline support. Updates arrive on the launch after a deploy.
    Bump VERSION whenever a file in SHELL or a data file changes. */
-const VERSION = 'mahfuzat-v18';
+const VERSION = 'mahfuzat-v19';
 const SHELL = [
   './',
   'index.html',
@@ -27,7 +27,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== 'mahfuzat-metin').map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
