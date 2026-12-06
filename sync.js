@@ -9,6 +9,7 @@
 
   var API = 'https://api.github.com';
   var FILE = 'mahfuzat-words.json';
+  var FILE2 = 'mahfuzat-progress.json'; // review progress, own vecize, hidden vecize (older app versions never touch it)
   var TOMBSTONE_DAYS = 120; // deletions are remembered this long so every device hears about them
 
   // What counts as "the word changed" between syncs.
@@ -104,6 +105,27 @@
     return Object.keys(byId).map(function (k) { return byId[k]; });
   }
 
+  // Progress: the most recent review of each card wins. Own vecize: newest edit per id (deleted rows stay as tombstones).
+  // Hidden built-in vecize: once hidden, hidden everywhere.
+  function mergeExtra(a, b) {
+    a = a || {}; b = b || {};
+    var prog = Object.assign({}, a.prog || {});
+    Object.keys(b.prog || {}).forEach(function (k) {
+      var x = b.prog[k], y = prog[k];
+      if (x && (!y || (x.last || 0) > (y.last || 0))) prog[k] = x;
+    });
+    var byId = {};
+    (a.vz || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+    (b.vz || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      var c = byId[r.id];
+      if (!c || (r.updatedAt || 0) > (c.updatedAt || 0)) byId[r.id] = r;
+    });
+    var hidden = Object.assign({}, a.hidden || {});
+    Object.keys(b.hidden || {}).forEach(function (k) { hidden[k] = Math.max(hidden[k] || 0, Number(b.hidden[k]) || 1); });
+    return { prog: prog, vz: Object.keys(byId).map(function (k) { return byId[k]; }), hidden: hidden };
+  }
+
   function live(rows) { return rows.filter(function (r) { return !r.deleted; }); }
 
   function prune(rows, now) {
@@ -136,8 +158,8 @@
     });
   }
 
-  function fileText(gist) {
-    var f = gist && gist.files && gist.files[FILE];
+  function fileText(gist, name) {
+    var f = gist && gist.files && gist.files[name || FILE];
     if (!f) return Promise.resolve(null);
     if (!f.truncated) return Promise.resolve(f.content);
     return fetch(f.raw_url, { cache: 'no-store' }).then(function (r) { return r.text(); });
@@ -172,13 +194,19 @@
       ? gh(token, '/gists/' + cfg.gistId).catch(function (e) { if (e.message === 'notfound') return findOrCreate(token); throw e; })
       : findOrCreate(token);
     return getGist.then(function (gist) {
-      return fileText(gist).then(function (text) {
-        var merged = prune(mergeAll(parseRows(text), payload.words, payload.deleted), now);
+      return Promise.all([fileText(gist), payload.extra ? fileText(gist, FILE2) : null]).then(function (texts) {
+        var merged = prune(mergeAll(parseRows(texts[0]), payload.words, payload.deleted), now);
         merged.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-        var files = {};
+        var files = {}, extra = null;
         files[FILE] = { content: JSON.stringify({ app: 'mahfuzat', version: 1, updatedAt: now, words: merged }, null, 1) };
+        if (payload.extra) {
+          var stored = null;
+          try { stored = texts[1] ? JSON.parse(texts[1]) : null; } catch (e) { stored = null; }
+          extra = mergeExtra(stored, payload.extra);
+          files[FILE2] = { content: JSON.stringify({ app: 'mahfuzat', version: 1, updatedAt: now, prog: extra.prog, vz: extra.vz, hidden: extra.hidden }) };
+        }
         return gh(token, '/gists/' + gist.id, { method: 'PATCH', body: { files: files } }).then(function () {
-          return { words: live(merged), gistId: gist.id };
+          return { words: live(merged), gistId: gist.id, extra: extra };
         });
       });
     });
@@ -186,6 +214,6 @@
 
   return {
     sig: sig, parseToken: parseToken, prepare: prepare, snapshotOf: snapshotOf,
-    mergeAll: mergeAll, live: live, prune: prune, run: run, FILE: FILE
+    mergeAll: mergeAll, mergeExtra: mergeExtra, live: live, prune: prune, run: run, FILE: FILE, FILE2: FILE2
   };
 }));

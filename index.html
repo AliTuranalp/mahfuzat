@@ -1,245 +1,212 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mahfuzat</title>
-  <meta name="description" content="A quiet vocabulary notebook.">
-  <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark">
-
-  <!-- iOS Home Screen -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Mahfuzat">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="manifest" href="manifest.json">
-
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mahfuzat">
+<title>Mahfuzat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main id="app">
 
-    <!-- ADD -->
-    <section class="view is-active" id="view-add" aria-label="Add a word">
-      <header class="motto">
-        <h1>New word</h1>
-      </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="6" width="13" height="14" rx="2.5"/><path d="M8 3.5h9.5A2.5 2.5 0 0 1 20 6v10.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
 
-      <form id="add-form" class="add-form" autocomplete="off" novalidate>
-        <div class="entry-card">
-          <input id="add-word" class="field field-word" type="text" placeholder="Type a word"
-                 autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Word">
-          <label class="entry-row">
-            <span class="k">Turkish</span>
-            <textarea id="add-tr" class="field field-grow" rows="1" placeholder="Optional" enterkeyhint="done" lang="tr"></textarea>
-          </label>
-          <label class="entry-row">
-            <span class="k">Meaning</span>
-            <textarea id="add-meaning" class="field field-grow" rows="1" placeholder="Optional" enterkeyhint="done"></textarea>
-          </label>
-          <label class="entry-row">
-            <span class="k">Example</span>
-            <textarea id="add-example" class="field field-grow field-example" rows="1" placeholder="Optional" enterkeyhint="done"></textarea>
-          </label>
-        </div>
-        <button type="button" class="more-btn" id="add-more" hidden></button>
-        <button class="btn-primary" type="submit">Save</button>
-      </form>
+<main>
+  <!-- ============ Ekle ============ -->
+  <section class="view" id="v-ekle" aria-labelledby="t-ekle">
+    <h1 class="sr" id="t-ekle" data-t="ekle"></h1>
+    <div class="sg" role="tablist" id="ekle-seg">
+      <button type="button" role="tab" data-seg="k" data-t="kelime"></button>
+      <button type="button" role="tab" data-seg="v" data-t="vecize"></button>
+    </div>
 
-      <p id="add-note" class="note" role="status" aria-live="polite"></p>
-      <button type="button" class="more-btn fix-btn" id="add-fix" hidden></button>
-
-      <div class="stats" aria-label="Progress">
-        <div><b id="stat-total">0</b><span id="stat-total-label">words</span></div>
-        <div><b id="stat-learned">0</b><span>learned</span></div>
-        <div><b id="stat-streak">0</b><span>day streak</span></div>
+    <form id="ekle-k" class="ekle" autocomplete="off" novalidate>
+      <input id="e-word" class="e-word" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" data-tp="kelime" aria-label="">
+      <button type="button" class="fix" id="e-fix" hidden></button>
+      <input id="e-tr" class="e-tr" type="text" enterkeyhint="done" data-tp="turkcesi">
+      <textarea id="e-meaning" class="e-mean" rows="1" enterkeyhint="done" data-tp="anlami"></textarea>
+      <div class="gr e-toggle">
+        <label class="row-sw"><span data-t="risaleOrnek"></span><input type="checkbox" id="e-risale" class="sw"></label>
       </div>
-
-
-      <p id="backup-nudge" class="nudge" hidden>
-        Your words live only on this phone. <button type="button" class="link" data-action="export">Export a backup</button>
-      </p>
-    </section>
-
-    <!-- LIST -->
-    <section class="view" id="view-list" aria-label="Your words">
-      <header class="view-head">
-        <h1>Words <span id="list-count" class="count">0</span></h1>
-        <button id="sort-toggle" class="chip" type="button" aria-label="Change order">Newest first</button>
-      </header>
-
-      <input id="search" class="search" type="search" placeholder="Search" aria-label="Search words"
-             autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
-
-      <ul id="word-list" class="word-list"></ul>
-      <p id="list-empty" class="empty" hidden></p>
-
-      <section class="sync" aria-label="Sync">
-        <p class="backup-title">Sync</p>
-        <div class="sync-row">
-          <p id="sync-status" class="sync-status">Off. Words stay on this device.</p>
-          <button type="button" class="chip" data-action="sync-setup" id="sync-setup">Set up</button>
-        </div>
-      </section>
-
-      <footer class="backup">
-        <p class="backup-title">Backup</p>
-        <div class="backup-actions">
-          <button type="button" class="btn-quiet" data-action="export">Export JSON</button>
-          <button type="button" class="btn-quiet" data-action="import">Import JSON</button>
-        </div>
-        <p id="backup-meta" class="backup-meta"></p>
-        <input id="import-file" type="file" accept="application/json,.json" hidden>
-      </footer>
-    </section>
-
-    <!-- STUDY -->
-    <section class="view" id="view-study" aria-label="Study">
-      <!-- setup -->
-      <div id="study-setup" class="study-setup">
-        <h1>Study</h1>
-        <div class="segmented" role="radiogroup" aria-label="Order">
-          <button type="button" role="radio" data-mode="newest" aria-checked="true">Newest first</button>
-          <button type="button" role="radio" data-mode="random" aria-checked="false">Random</button>
-        </div>
-        <label class="switch">
-          <input id="unlearned-only" type="checkbox">
-          <span class="switch-track" aria-hidden="true"></span>
-          <span>Only unlearned</span>
-        </label>
-        <p id="deck-size" class="deck-size"></p>
-        <button id="study-start" class="btn-primary" type="button">Begin</button>
-      </div>
-
-      <!-- session -->
-      <div id="study-session" class="study-session" hidden>
-        <div class="session-top">
-          <button id="study-close" class="icon-btn" type="button" aria-label="End session">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-          <span id="study-counter" class="counter">1 / 1</span>
-        </div>
-        <div class="progress" aria-hidden="true"><div id="study-progress" class="progress-fill"></div></div>
-
-        <div id="card" class="card" role="button" tabindex="0" aria-label="Flashcard, tap to flip">
-          <div class="card-inner">
-            <div class="card-face card-front">
-              <p id="card-word" class="card-word"></p>
-              <p class="card-hint">Tap to reveal</p>
-            </div>
-            <div class="card-face card-back">
-              <p id="card-word-small" class="card-word-small"></p>
-              <p id="card-tr" class="card-tr" lang="tr"></p>
-              <div class="card-field"><span class="k">Meaning</span><p id="card-meaning" class="card-meaning"></p></div>
-              <div class="card-field"><span class="k">Example</span><p id="card-example" class="card-example"></p></div>
-              <button type="button" class="more-btn" id="card-more" hidden></button>
-              <div id="card-mine" class="mine-wrap"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="session-controls">
-          <button id="study-prev" class="icon-btn" type="button" aria-label="Previous">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-          </button>
-          <button id="study-learned" class="check" type="button" aria-pressed="false" aria-label="Mark as learned">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-          </button>
-          <button id="study-next" class="icon-btn" type="button" aria-label="Next">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- done -->
-      <div id="study-done" class="study-done" hidden>
-        <div id="done-mark" class="done-mark" aria-hidden="true">
-          <svg viewBox="0 0 64 64"><path d="M32 6c1.6 14.6 11.4 24.4 26 26-14.6 1.6-24.4 11.4-26 26-1.6-14.6-11.4-24.4-26-26C20.6 30.4 30.4 20.6 32 6z"/></svg>
-        </div>
-        <p class="done-title">Deck complete.</p>
-        <p id="done-sub" class="done-sub"></p>
-        <button id="study-again" class="btn-primary" type="button">Study again</button>
-      </div>
-    </section>
-  </main>
-
-  <nav class="tabbar" aria-label="Sections">
-    <button type="button" class="tab is-active" data-tab="add" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      <span>Add</span>
-    </button>
-    <button type="button" class="tab" data-tab="list">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg>
-      <span>List</span>
-    </button>
-    <button type="button" class="tab" data-tab="study">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="13" height="14" rx="2.5"/><path d="M8 3.5h9.5A2.5 2.5 0 0 1 20 6v10.5"/></svg>
-      <span>Study</span>
-    </button>
-  </nav>
-
-  <!-- Edit sheet -->
-  <dialog id="edit-dialog" class="sheet">
-    <form id="edit-form" method="dialog" autocomplete="off" novalidate>
-      <p class="sheet-title">Edit word</p>
-      <input id="edit-word" class="field field-word" type="text" aria-label="Word"
-             autocapitalize="none" autocorrect="off" spellcheck="false">
-      <input id="edit-tr" class="field" type="text" placeholder="Turkish — optional" aria-label="Turkish" lang="tr">
-      <input id="edit-meaning" class="field" type="text" placeholder="Meaning — optional" aria-label="Meaning">
-      <input id="edit-example" class="field" type="text" placeholder="Example sentence — optional" aria-label="Example sentence">
-      <p id="edit-note" class="note" role="status" aria-live="polite"></p>
-      <div class="sheet-actions">
-        <button type="button" class="btn-quiet" value="cancel" data-close>Cancel</button>
-        <button type="submit" class="btn-primary" value="save">Save</button>
-      </div>
+      <ul class="sents" id="e-sents"></ul>
+      <p class="ex" id="e-example" hidden></p>
+      <div class="dock"><button type="submit" class="b p" data-t="kaydet"></button></div>
     </form>
-  </dialog>
 
-  <!-- Sync setup -->
-  <dialog id="sync-dialog" class="sheet">
-    <form id="sync-form" method="dialog" autocomplete="off" novalidate>
-      <p class="sheet-title">GitHub token</p>
-      <p class="sync-help">Your words sync through a private gist in your GitHub account.
-        <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mahfuzat%20sync" target="_blank" rel="noopener">Create a token</a>
-        with only the <b>gist</b> box ticked, then paste it here. Use the same token on every device.</p>
-      <textarea id="sync-link" class="field field-grow" rows="2" placeholder="ghp_…"
-                autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
-      <p id="sync-note" class="note" role="status" aria-live="polite"></p>
-      <div class="sheet-actions">
-        <button type="button" class="btn-quiet" data-close>Cancel</button>
-        <button type="submit" class="btn-primary">Save</button>
+    <form id="ekle-v" class="ekle" autocomplete="off" novalidate hidden>
+      <textarea id="ev-text" class="ev-text ser" rows="4" data-tp="vecizeMetni"></textarea>
+      <div class="gr">
+        <label class="row-in"><span data-t="kitap"></span><input id="ev-book" type="text" list="books" enterkeyhint="next"></label>
+        <label class="row-in"><span data-t="sayfa"></span><input id="ev-page" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done"></label>
       </div>
-      <button type="button" class="sync-off" id="sync-off">Turn sync off on this device</button>
+      <datalist id="books"></datalist>
+      <div class="dock"><button type="submit" class="b p" data-t="kaydet"></button></div>
     </form>
-  </dialog>
+  </section>
 
-  <!-- All meanings -->
-  <dialog id="senses-dialog" class="sheet senses-sheet">
-    <form method="dialog">
-      <p id="senses-word" class="senses-word"></p>
-      <div id="senses-body" class="senses-body"></div>
-      <div class="sheet-actions"><button class="btn-quiet" value="close">Close</button></div>
-    </form>
-  </dialog>
+  <!-- ============ Çalış ============ -->
+  <section class="view study" id="v-calis" aria-labelledby="t-calis">
+    <h1 class="sr" id="t-calis" data-t="calis"></h1>
+    <div class="nv">
+      <span class="filter-now" id="filter-now"></span>
+      <button type="button" class="icon g" id="filter-btn" data-ta="filtre"><svg class="i"><use href="#i-filter"/></svg></button>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <article class="cd" id="card" aria-live="polite"></article>
+    <div class="ctl">
+      <button type="button" class="arr" id="prev-btn" data-ta="onceki" disabled><svg class="i"><use href="#i-back"/></svg></button>
+      <button type="button" class="ip" id="hint" hidden><svg class="i"><use href="#i-bulb"/></svg><span data-t="ipucu"></span></button>
+      <button type="button" class="arr" id="next-btn" data-ta="sonraki" disabled><svg class="i"><use href="#i-next"/></svg></button>
+    </div>
+    <div class="bt" id="btns"></div>
+  </section>
 
-  <!-- Confirm -->
-  <dialog id="confirm-dialog" class="sheet">
-    <form method="dialog">
-      <p id="confirm-text" class="sheet-title"></p>
-      <div class="sheet-actions">
-        <button class="btn-quiet" value="cancel">Cancel</button>
-        <button id="confirm-ok" class="btn-danger" type="button">Delete</button>
-      </div>
-    </form>
-  </dialog>
+  <!-- ============ Liste ============ -->
+  <section class="view" id="v-liste" aria-labelledby="t-liste">
+    <div class="nv end">
+      <button type="button" class="icon g" id="gear" data-ta="ayarlar"><svg class="i"><use href="#i-gear"/></svg></button>
+    </div>
+    <h1 class="lt" id="t-liste" data-t="liste"></h1>
+    <div class="sg" role="tablist" id="liste-seg">
+      <button type="button" role="tab" data-seg="k" data-t="kelimeler"></button>
+      <button type="button" role="tab" data-seg="v" data-t="vecizeler"></button>
+    </div>
+    <div class="srch">
+      <label class="sr-box"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" enterkeyhint="search" data-tp="ara" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <button type="button" class="g cancel" id="q-cancel" data-t="vazgec"></button>
+    </div>
+    <button type="button" class="sort g" id="sort-btn"><span id="sort-label"></span><svg class="i"><use href="#i-down"/></svg></button>
+    <div id="rows"></div>
+    <div id="results" hidden></div>
+    <p class="empty" id="list-empty" hidden></p>
+  </section>
 
-  <script src="content.js"></script>
-  <script src="logic.js"></script>
-  <script src="lookup.js"></script>
-  <script src="sync.js"></script>
-  <script src="app.js"></script>
+  <!-- ============ pages pushed over a tab ============ -->
+  <section class="page" id="p-detay" hidden>
+    <div class="nv">
+      <button type="button" class="back g" data-back><svg class="i"><use href="#i-back"/></svg><span data-t="liste"></span></button>
+      <button type="button" class="g" id="d-edit" data-t="duzenle"></button>
+    </div>
+    <div class="detay" id="detay"></div>
+  </section>
+
+  <section class="page" id="p-ayar" hidden>
+    <div class="nv">
+      <button type="button" class="back g" data-back><svg class="i"><use href="#i-back"/></svg><span data-t="liste"></span></button>
+    </div>
+    <h1 class="lt" data-t="ayarlar"></h1>
+    <div class="gr"><button type="button" class="row-go" id="a-uyku"><span data-t="uykuDualari"></span><span class="m">›</span></button></div>
+    <div class="gr">
+      <button type="button" class="row-go" id="a-dil"><span data-t="dil"></span><span class="m"><span id="a-dil-v"></span> ›</span></button>
+      <button type="button" class="row-go" id="a-renk"><span data-t="renk"></span><span class="m"><span id="a-renk-v"></span> ›</span></button>
+    </div>
+    <div class="gr"><button type="button" class="row-go" id="a-sync"><span data-t="senkron"></span><span class="m"><span id="a-sync-v"></span> ›</span></button></div>
+    <div class="gr">
+      <button type="button" class="row-go g" data-action="export"><span data-t="yedekDis"></span></button>
+      <button type="button" class="row-go g" data-action="import"><span data-t="yedekIc"></span></button>
+    </div>
+    <p class="foot m" id="a-backup"></p>
+    <div class="gr"><button type="button" class="row-go" id="a-pin"><span data-t="ekranSifre"></span><span class="pin" id="a-pin-v"></span></button></div>
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
+  </section>
+
+  <section class="page reader" id="p-oku" hidden>
+    <div class="nv">
+      <button type="button" class="back g" data-back><svg class="i"><use href="#i-back"/></svg><span id="oku-back"></span></button>
+      <b class="nv-t" id="oku-book"></b>
+      <span class="nv-sp"></span>
+    </div>
+    <div class="oku ser" id="oku"></div>
+    <div class="oku-foot"><span class="m" id="oku-page"></span></div>
+  </section>
+</main>
+
+<nav class="cap" id="cap" aria-label="">
+  <button type="button" data-tab="ekle"><svg class="i"><use href="#i-plus"/></svg><span data-t="ekle"></span></button>
+  <button type="button" data-tab="calis"><svg class="i"><use href="#i-cards"/></svg><span data-t="calis"></span></button>
+  <button type="button" data-tab="liste"><svg class="i"><use href="#i-list"/></svg><span data-t="liste"></span></button>
+</nav>
+
+<!-- ============ Uyku duaları ============ -->
+<section class="uyku" id="uyku" hidden aria-labelledby="u-title">
+  <div class="u-top">
+    <button type="button" class="icon m" id="u-close" data-ta="kapat"><svg class="i"><use href="#i-x"/></svg></button>
+    <div class="sg7" id="u-steps"></div>
+  </div>
+  <h2 class="u-title" id="u-title"></h2>
+  <div class="u-body" id="u-body"></div>
+  <div class="bt" id="u-btns"></div>
+</section>
+
+<div class="menu" id="menu" hidden role="menu"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="edit-dialog" class="sheet">
+  <form id="edit-form" method="dialog" novalidate>
+    <div class="sheet-head"><button type="button" class="g" data-close data-t="vazgec"></button><b data-t="duzenle"></b><button type="submit" class="g strong" data-t="kaydet"></button></div>
+    <div class="gr">
+      <label class="row-in"><span data-t="kelime"></span><input id="ed-word" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label class="row-in"><span data-t="turkcesi"></span><input id="ed-tr" type="text"></label>
+      <label class="row-in col"><span data-t="anlami"></span><textarea id="ed-meaning" rows="2"></textarea></label>
+      <label class="row-in col"><span data-t="ornek"></span><textarea id="ed-example" rows="2"></textarea></label>
+    </div>
+    <p class="note" id="edit-note"></p>
+  </form>
+</dialog>
+
+<dialog id="sync-dialog" class="sheet">
+  <form id="sync-form" method="dialog" novalidate>
+    <div class="sheet-head"><button type="button" class="g" data-close data-t="vazgec"></button><b data-t="senkron"></b><button type="submit" class="g strong" data-t="kaydet"></button></div>
+    <p class="sheet-p m" id="sync-status"></p>
+    <div class="gr"><label class="row-in col"><span>GitHub token</span><input id="sync-link" type="password" autocapitalize="none" autocorrect="off" spellcheck="false"></label></div>
+    <p class="note" id="sync-note"></p>
+    <div class="gr"><button type="button" class="row-go red" id="sync-off" data-t="senkronKapat"></button></div>
+  </form>
+</dialog>
+
+<dialog id="pin-dialog" class="sheet">
+  <form id="pin-form" method="dialog" novalidate>
+    <div class="sheet-head"><button type="button" class="g" data-close data-t="vazgec"></button><b data-t="ekranSifre"></b><button type="submit" class="g strong" data-t="kaydet"></button></div>
+    <div class="gr"><label class="row-in"><span data-t="sifre"></span><input id="pin-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label></div>
+  </form>
+</dialog>
+
+<dialog id="senses-dialog" class="sheet">
+  <div class="sheet-head"><span></span><b id="senses-word"></b><button type="button" class="g strong" data-close data-t="tamam"></button></div>
+  <div class="senses" id="senses-body"></div>
+</dialog>
+
+<dialog id="confirm-dialog" class="alert">
+  <p id="confirm-text"></p>
+  <div class="alert-b"><button type="button" data-close data-t="vazgec"></button><button type="button" class="red" id="confirm-ok" data-t="sil"></button></div>
+</dialog>
+
+<script src="logic.js"></script>
+<script src="lookup.js"></script>
+<script src="sync.js"></script>
+<script src="tekrar.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

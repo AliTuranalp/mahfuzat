@@ -1,15 +1,18 @@
 /* Offline support. Updates arrive on the launch after a deploy.
-   Bump VERSION only if you add or rename files in SHELL. */
-const VERSION = 'mahfuzat-v15';
+   Bump VERSION whenever a file in SHELL or a data file changes. */
+const VERSION = 'mahfuzat-v18';
 const SHELL = [
   './',
   'index.html',
   'styles.css',
-  'content.js',
   'logic.js',
   'lookup.js',
   'sync.js',
+  'tekrar.js',
   'app.js',
+  'vecize.json',
+  'uyku.json',
+  'osmantaha.woff2',
   'manifest.json',
   'icon.svg',
   'apple-touch-icon.png',
@@ -48,6 +51,16 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (url.origin !== location.origin) return;
+
+  // Big data files and fonts change only with a new VERSION: cache first, no background refresh.
+  if (/\/(data|fonts)\//.test(url.pathname) || /\.(woff2|json)$/.test(url.pathname) && !/manifest\.json$/.test(url.pathname)) {
+    e.respondWith(
+      caches.open(VERSION).then((c) =>
+        c.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))
+      )
+    );
+    return;
+  }
 
   // App files: answer instantly from cache, fetch a fresh copy in the background
   // (so a new deploy shows up on the next launch). Offline pages fall back to the shell.
