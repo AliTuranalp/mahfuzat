@@ -8,60 +8,133 @@
 
   var MIN = 6e4, DAY = 864e5;
 
-  /* ---------- scheduling ---------- */
+  /* ---------- scheduling: FSRS-6 with its default parameters ----------
+     Ported from py-fsrs 6.3.4 (open-spaced-repetition, MIT). Two buttons: Zor = Again (1), Kolay = Good (3);
+     the first Kolay on an old vecize he already knows counts as Easy (4), so known ones go straight to a long gap.
+     One 10-minute (re)learning step. p = { S: stability in days, D: difficulty 1-10, st: 'L' | 'R' | 'RL',
+     n: reviews, l: lapses, last, due, ty: last question type, si: last Risale sentence shown }. */
 
-  // p = { s: interval in days, e: growth, n: reviews, l: lapses, last, due, ty: last question type }
-  // good = Kolay, !good = Zor. quick: the old vecize he already knows start at 3 days, not 1.
-  function grade(p, good, now, opts) {
-    opts = opts || {};
-    var rng = opts.rng || Math.random;
-    var o = p ? Object.assign({}, p) : { s: 0, e: 2.5, n: 0, l: 0 };
-    if (good) {
-      if (!o.s) o.s = o.n === 0 && opts.quick ? 3 : 1;
-      else o.s = Math.max(o.s + 1, o.s * o.e);
-      o.e = Math.min(3, o.e + 0.05);
-      o.due = now + Math.round(o.s * DAY * (1 + rng() * 0.05));
-    } else {
-      if (o.n > 0) o.l = (o.l || 0) + 1;
-      o.e = Math.max(1.3, o.e - 0.2);
-      o.s = o.s ? Math.max(0.5, o.s * 0.3) : 0;
-      o.due = now + 10 * MIN;
+  var W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796,
+    1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542];
+  var DECAY = -W[20], FACTOR = Math.pow(0.9, 1 / DECAY) - 1;
+  var RETENTION = 0.9, MAX_IVL = 36500, STEP = 10 * MIN;
+
+  function clampD(d) { return Math.min(10, Math.max(1, d)); }
+  function clampS(s) { return Math.max(0.001, s); }
+  function initS(g) { return clampS(W[g - 1]); }
+  function initD(g, raw) { var d = W[4] - Math.exp(W[5] * (g - 1)) + 1; return raw ? d : clampD(d); }
+  function nextD(d, g) {
+    var d2 = d + (10 - d) * (-W[6] * (g - 3)) / 9;
+    return clampD(W[7] * initD(4, true) + (1 - W[7]) * d2);
+  }
+  function shortS(s, g) {
+    var inc = Math.exp(W[17] * (g - 3 + W[18])) * Math.pow(s, -W[19]);
+    if (g >= 2) inc = Math.max(inc, 1);
+    return clampS(s * inc);
+  }
+  function nextS(d, s, r, g) {
+    if (g === 1) {
+      var long = W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]);
+      return clampS(Math.min(long, s / Math.exp(W[17] * W[18])));
     }
-    o.s = Math.round(o.s * 100) / 100;
-    o.n = (o.n || 0) + 1;
-    o.last = now;
-    if (opts.ty) o.ty = opts.ty;
+    return clampS(s * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(s, -W[9]) * (Math.exp((1 - r) * W[10]) - 1) *
+      (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1)));
+  }
+  function ivlDays(s) {
+    return Math.min(MAX_IVL, Math.max(1, Math.round(s / FACTOR * (Math.pow(RETENTION, 1 / DECAY) - 1))));
+  }
+  function fuzz(days, rng) {
+    if (days < 2.5) return days;
+    var delta = 1;
+    [[2.5, 7, 0.15], [7, 20, 0.1], [20, Infinity, 0.05]].forEach(function (f) { delta += f[2] * Math.max(Math.min(days, f[1]) - f[0], 0); });
+    var hi = Math.min(Math.round(days + delta), MAX_IVL), lo = Math.min(Math.max(2, Math.round(days - delta)), hi);
+    return Math.min(Math.floor(rng() * (hi - lo + 1)) + lo, MAX_IVL);
+  }
+
+  // Progress saved by the earlier SM-2-style scheduler { s: gap in days, e: ease, n, l, last, due } -> FSRS.
+  function migrate(p) {
+    if (!p || p.S != null || !p.n) return p;
+    var o = { n: p.n, l: p.l || 0, last: p.last, due: p.due };
+    if (p.ty) o.ty = p.ty;
+    if (p.due - p.last < DAY) {       // was waiting 10 minutes after a Zor
+      o.st = p.n > 1 ? 'RL' : 'L'; o.step = 0;
+      o.S = p.n > 1 && p.s ? clampS(p.s) : initS(1);
+      o.D = p.n > 1 ? clampD(5 - ((p.e || 2.5) - 2.5) * 4) : initD(1);
+    } else {
+      o.st = 'R'; o.S = clampS(p.s || 1); o.D = clampD(5 - ((p.e || 2.5) - 2.5) * 4);
+    }
     return o;
   }
 
-  // How close a seen card is to being forgotten: 1 = exactly due, higher = more overdue.
-  function risk(p, now) {
-    var span = Math.max(p.due - p.last, 10 * MIN);
-    return (now - p.last) / span;
+  // Probability he still remembers it now. exact = fractional days (for ordering); otherwise whole days, as FSRS grades.
+  function retrievability(p, now, exact) {
+    p = migrate(p);
+    if (!p || !p.last || !p.S) return 0;
+    var t = Math.max(0, (now - p.last) / DAY);
+    return Math.pow(1 + FACTOR * (exact ? t : Math.floor(t)) / p.S, DECAY);
   }
 
-  // items: [{ id, kind: 'k'|'v', createdAt }]. Returns ids in study order:
-  // due cards (most at risk first), then new words (newest first), then new vecize (up to newV).
-  // ahead = true: nothing is due, keep going with the cards due soonest.
+  // good = Kolay, !good = Zor. quick: an old vecize he already knows (first Kolay = Easy).
+  function grade(p, good, now, opts) {
+    opts = opts || {};
+    var rng = opts.rng || Math.random;
+    var o = p ? Object.assign({}, migrate(p)) : { n: 0, l: 0 };
+    var g = good ? (opts.quick && !o.n ? 4 : 3) : 1;
+    var st = o.st || 'L';
+    if (o.S == null || o.D == null) { o.S = initS(g); o.D = initD(g); }
+    else if (o.last && now - o.last < DAY) { o.S = shortS(o.S, g); o.D = nextD(o.D, g); }
+    else { o.S = nextS(o.D, o.S, retrievability(o, now), g); o.D = nextD(o.D, g); }
+    if (g === 1) {
+      if (st === 'R') o.l = (o.l || 0) + 1;
+      o.st = st === 'R' ? 'RL' : st; o.step = 0;
+      o.due = now + STEP;
+    } else {
+      o.st = 'R'; delete o.step;
+      o.due = now + (opts.fuzz === false ? ivlDays(o.S) : fuzz(ivlDays(o.S), rng)) * DAY;
+    }
+    o.S = Math.round(o.S * 1e4) / 1e4;
+    o.D = Math.round(o.D * 1e3) / 1e3;
+    o.n = (o.n || 0) + 1;
+    o.last = now;
+    if (opts.ty) o.ty = opts.ty;
+    if (opts.si != null) o.si = opts.si;
+    return o;
+  }
+
+  // items: [{ id, kind: 'k'|'v', createdAt, known, order }]. Returns ids in study order: words and vecize mixed
+  // (each next card is a word or a vecize in proportion to how many of each are waiting); within each,
+  // due cards first (least likely remembered first), then new ones. His own new words and vecize enter at once;
+  // only the 250 old vecize are introduced at most newV a day. ahead = nothing is due: keep going with the soonest due.
   function queue(items, prog, now, opts) {
     opts = opts || {};
-    var due = [], fresh = [], freshV = [], later = [];
+    var rng = opts.rng || Math.random;
+    var dueW = [], dueV = [], newW = [], newU = [], newK = [], later = [];
     items.forEach(function (it) {
       var p = prog[it.id];
-      if (!p || !p.n) (it.kind === 'k' ? fresh : freshV).push(it);
-      else if (p.due <= now) due.push(it);
+      if (!p || !p.n) (it.kind === 'k' ? newW : it.known ? newK : newU).push(it);
+      else if (p.due <= now) (it.kind === 'k' ? dueW : dueV).push(it);
       else later.push(it);
     });
-    due.sort(function (a, b) { return risk(prog[b.id], now) - risk(prog[a.id], now); });
-    fresh.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-    freshV.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0) || (a.order || 0) - (b.order || 0); });
-    var newV = opts.newV == null ? 10 : opts.newV;
-    var out = due.concat(fresh, freshV.slice(0, Math.max(0, newV)));
+    var r = {};
+    dueW.concat(dueV).forEach(function (it) { r[it.id] = retrievability(prog[it.id], now, true); });
+    var byRisk = function (a, b) { return r[a.id] - r[b.id]; };
+    var newest = function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); };
+    dueW.sort(byRisk); dueV.sort(byRisk); newW.sort(newest); newU.sort(newest);
+    newK.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    var newV = Math.max(0, opts.newV == null ? 10 : opts.newV);
+    var out = mix(dueW.concat(newW), dueV.concat(newU, newK.slice(0, newV)), rng);
     if (!out.length && opts.ahead) {
       later.sort(function (a, b) { return prog[a.id].due - prog[b.id].due; });
-      out = later.concat(freshV.slice(Math.max(0, newV)));
+      out = later.concat(newK.slice(newV));
     }
     return out.map(function (it) { return it.id; });
+  }
+  function mix(a, b, rng) {
+    var out = [], i = 0, j = 0;
+    while (i < a.length || j < b.length) {
+      if (rng() * (a.length - i + b.length - j) < a.length - i) out.push(a[i++]); else out.push(b[j++]);
+    }
+    return out;
   }
 
   /* ---------- similar words never back to back ---------- */
@@ -187,7 +260,7 @@
   }
 
   return {
-    MIN: MIN, DAY: DAY, grade: grade, risk: risk, queue: queue, similar: similar, pickNext: pickNext,
+    MIN: MIN, DAY: DAY, grade: grade, retrievability: retrievability, migrate: migrate, queue: queue, similar: similar, pickNext: pickNext,
     keyWord: keyWord, cardType: cardType, norm: norm, snippet: snippet, forms: forms
   };
 }));

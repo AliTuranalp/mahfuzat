@@ -1,6 +1,6 @@
 /* Offline support. Updates arrive on the launch after a deploy.
    Bump VERSION whenever a file in SHELL or a data file changes. */
-const VERSION = 'mahfuzat-v20';
+const VERSION = 'mahfuzat-v21';
 const SHELL = [
   './',
   'index.html',

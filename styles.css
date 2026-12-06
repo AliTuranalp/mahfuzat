@@ -146,7 +146,7 @@ body.reading .cap, body.sleeping .cap { display: none; }
 .cd {
   flex: 1; min-height: 0; overflow-y: auto; margin: 18px 16px 16px; padding: 28px 26px;
   background: var(--card); border-radius: 28px; box-shadow: inset 0 3px 0 var(--ac);
-  display: flex; flex-direction: column; touch-action: pan-y;
+  display: flex; flex-direction: column; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .cd.center { justify-content: center; align-items: center; text-align: center; }
 .cd .big { font-size: 2.7rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }

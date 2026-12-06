@@ -19,7 +19,7 @@
       ekranSifre: 'Ekran Süresi şifresi', kapat: 'Kapat', senkronKapat: 'Senkronu kapat', sifre: 'Şifre', tamam: 'Tamam', sil: 'Sil',
       goster: 'Göster', zor: 'Zor', kolay: 'Kolay', gizle: 'Kelimeleri gizle', tumu: 'Tümü', ogrenildi: 'Öğrenildi', ogrenilmedi: 'Öğrenilmedi',
       tumAnlamlar: 'Tüm anlamlar', bugunTamam: 'Bugünlük tamam', devam: 'Devam et', bos: 'Henüz bir şey yok', enYeni: 'En yeni', enEski: 'En eski',
-      kitabaGore: 'Kitaba göre', gecenler: 'Geçenler', sonraki: 'Sonraki', onceki: 'Önceki', bitir: 'Bitir', kez: 'kez', kaydedildi: 'Kaydedildi', bulunamadi: 'Bulunamadı',
+      kitabaGore: 'Kitaba göre', gecenler: 'Geçenler', ilgili: 'İlgili', sonraki: 'Sonraki', onceki: 'Önceki', bitir: 'Bitir', kez: 'kez', kaydedildi: 'Kaydedildi', bulunamadi: 'Bulunamadı',
       acik: 'Açık', kapali: 'Kapalı', altin: 'Altın', ay: 'Ay ışığı', dilAdi: 'Türkçe', eklendi: 'Eklendi', yukleniyor: '…',
       silinsin: (x) => '“' + x + '” silinsin mi?', demek: (x) => '“' + x + '” mi?', kartSay: (n) => n + ' kart', sonYedek: (d) => 'Son yedek: ' + d,
       yedekYok: 'Henüz yedek alınmadı', ice: (a, s) => a + ' eklendi, ' + s + ' zaten vardı', okunamadi: 'Dosya okunamadı',
@@ -40,7 +40,7 @@
       ekranSifre: 'Screen Time passcode', kapat: 'Close', senkronKapat: 'Turn sync off', sifre: 'Passcode', tamam: 'Done', sil: 'Delete',
       goster: 'Show', zor: 'Hard', kolay: 'Easy', gizle: 'Hide the words', tumu: 'All', ogrenildi: 'Learned', ogrenilmedi: 'Not learned',
       tumAnlamlar: 'All meanings', bugunTamam: 'Done for today', devam: 'Keep going', bos: 'Nothing here yet', enYeni: 'Newest', enEski: 'Oldest',
-      kitabaGore: 'By book', gecenler: 'Matches', sonraki: 'Next', onceki: 'Previous', bitir: 'Finish', kez: 'times', kaydedildi: 'Saved', bulunamadi: 'No matches',
+      kitabaGore: 'By book', gecenler: 'Matches', ilgili: 'Related', sonraki: 'Next', onceki: 'Previous', bitir: 'Finish', kez: 'times', kaydedildi: 'Saved', bulunamadi: 'No matches',
       acik: 'On', kapali: 'Off', altin: 'Gold', ay: 'Moonlight', dilAdi: 'English', eklendi: 'Added', yukleniyor: '…',
       silinsin: (x) => 'Delete “' + x + '”?', demek: (x) => 'Did you mean “' + x + '”?', kartSay: (n) => n + ' cards', sonYedek: (d) => 'Last backup: ' + d,
       yedekYok: 'No backup yet', ice: (a, s) => a + ' added, ' + s + ' already here', okunamadi: 'Could not read that file',
@@ -341,10 +341,12 @@
     const p = state.prog[id];
     const sents = it.kind === 'k' ? risaleSentences(it.word, 12) : [];
     const type = TK.cardType(it, p, Math.random, { hasSentence: sents.length > 0 });
+    const pool = sents.map((x, i) => i).filter((i) => !p || i !== p.si);
+    const si = pool.length ? pool[Math.floor(Math.random() * pool.length)] : sents.length ? 0 : -1;
     cur = {
-      id, kind: it.kind, type, hints: 0,
+      id, kind: it.kind, type, hints: 0, si,
       stage: type === 'new' ? 'full' : 'q',
-      sent: sents.length ? sents[Math.floor(Math.random() * Math.min(sents.length, 8))] : null,
+      sent: si >= 0 ? sents[si] : null,
       blank: type === 'bos' ? TK.keyWord(it.t) : -1
     };
     hist = hist.slice(0, hpos + 1);
@@ -473,11 +475,11 @@
     const now = state.prog[cur.id];
     const again = e.graded && now && e.after && now.last === e.after.last;   // he went back and changed his answer
     const before = again ? e.before : now;
-    state.prog[cur.id] = TK.grade(before, good, Date.now(), { quick: cur.kind === 'v' && cur.id[0] === 'r', ty: cur.type });
+    state.prog[cur.id] = TK.grade(before, good, Date.now(), { quick: cur.kind === 'v' && cur.id[0] === 'r', ty: cur.type, si: cur.si >= 0 ? cur.si : undefined });
     if (!again) {
       const td = today();
       td.n++;
-      if (cur.kind === 'v' && (!before || !before.n)) td.nv++;
+      if (cur.kind === 'v' && cur.id[0] === 'r' && (!before || !before.n)) td.nv++;
     }
     Object.assign(e, { graded: true, before, after: state.prog[cur.id] });
     skipped.delete(cur.id);
@@ -518,8 +520,9 @@
   $('prev-btn').addEventListener('click', goPrev);
   $('next-btn').addEventListener('click', goNext);
   // Swipe the card: left = next, right = previous.
-  let swipe = null;
+  let swipe = null, swiped = false;
   $('card').addEventListener('pointerdown', (e) => {
+    swiped = false;
     swipe = !e.target.closest('button') ? { x: e.clientX, y: e.clientY } : null;
   });
   $('card').addEventListener('pointerup', (e) => {
@@ -529,10 +532,19 @@
     if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) {
       const sel = window.getSelection && window.getSelection();
       if (sel) sel.removeAllRanges();
+      swiped = true;
       if (dx < 0) goNext(); else goPrev();
     }
   });
   $('card').addEventListener('pointercancel', () => { swipe = null; });
+  // Tap the card = Göster; tap again = back to the question.
+  $('card').addEventListener('click', (e) => {
+    if (swiped) { swiped = false; return; }
+    if (!cur || e.target.closest('button, a')) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    cur.stage = cur.stage === 'q' ? 'a' : 'q';
+    renderCard();
+  });
   // Two-finger swipe on a Mac trackpad: one card per gesture.
   let wheelX = 0, wheelLock = 0;
   $('card').addEventListener('wheel', (e) => {
@@ -729,9 +741,9 @@
     return '<div class="row" data-id="' + esc(w.id) + '" data-kind="k"><div class="acts"><button type="button" class="ok" data-act="learned">' + esc(t(w.learned ? 'ogrenilmedi' : 'ogrenildi')) + '</button><button type="button" class="del" data-act="del">' + esc(t('sil')) + '</button></div>' +
       '<button type="button" class="row-in-l"><div class="w">' + (wHtml || esc(w.word)) + (w.learned ? ic('check') : '') + '</div>' + (w.tr || sHtml ? '<div class="s">' + (sHtml || esc(w.tr)) + '</div>' : '') + '</button></div>';
   }
-  function vecRow(v, xHtml) {
+  function vecRow(v, xHtml, extra) {
     return '<div class="row" data-id="' + esc(v.id) + '" data-kind="v"><div class="acts"><button type="button" class="del" data-act="del">' + esc(t('sil')) + '</button></div>' +
-      '<button type="button" class="row-in-l"><div class="x">' + (xHtml || vzHtml(v.t)) + '</div><small>' + esc(src(v)) + '</small></button></div>';
+      '<button type="button" class="row-in-l"><div class="x">' + (xHtml || vzHtml(v.t)) + '</div><small>' + esc(src(v) + (extra ? ' · ' + extra : '')) + '</small></button></div>';
   }
 
   document.querySelectorAll('#liste-seg button').forEach((b) => b.addEventListener('click', () => { state.listSeg = b.dataset.seg; saveLocal(); renderList(); }));
@@ -762,11 +774,20 @@
       const a = snipHtml(w.word, q, 40), b = snipHtml(w.tr || '', q, 40), c = !a && !b ? snipHtml(w.meaning || '', q, 30) : null;
       if (a || b || c) ws.push(wordRow(w, a || esc(w.word), b || c || esc(w.tr || '')));
     });
-    vecizeList().forEach((v) => { const s = snipHtml(v.t, q, 60); if (s) vs.push(vecRow(v, s)); });
+    // İlgili: vecize whose topic matches, even when the word itself does not appear in it
+    const bare = (x) => TK.norm(x).replace(/['’`]/g, '');
+    const qn = bare(q), rel = [];
+    vecizeList().forEach((v) => {
+      const s = snipHtml(v.t, q, 60);
+      if (s) { vs.push(vecRow(v, s)); return; }
+      const tag = qn.length >= 2 && (v.tags || []).find((x) => bare(x).split(/[\s-]+/).concat(bare(x)).some((w) => w.startsWith(qn)));
+      if (tag) rel.push(vecRow(v, esc(v.t.length > 160 ? v.t.slice(0, 160).replace(/\s+\S*$/, '') + '…' : v.t), tag));
+    });
     const wsec = ws.length ? '<div class="hd">' + esc(t('kelimeler')) + '<span>' + ws.length + '</span></div>' + ws.join('') : '';
-    const vsec = vs.length ? '<div class="hd">' + esc(t('gecenler')) + '<span>' + vs.length + '</span></div>' + vs.join('') : '';
+    const vsec = (vs.length ? '<div class="hd">' + esc(t('gecenler')) + '<span>' + vs.length + '</span></div>' + vs.join('') : '') +
+      (rel.length ? '<div class="hd">' + esc(t('ilgili')) + '<span>' + rel.length + '</span></div>' + rel.join('') : '');
     box.innerHTML = state.listSeg === 'k' ? wsec + vsec : vsec + wsec;
-    $('list-empty').hidden = !!(ws.length || vs.length);
+    $('list-empty').hidden = !!(ws.length || vs.length || rel.length);
     $('list-empty').textContent = t('bulunamadi');
   }
 
