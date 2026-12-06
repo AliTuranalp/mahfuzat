@@ -1,6 +1,6 @@
 /* Offline support. Updates arrive on the launch after a deploy.
    Bump VERSION whenever a file in SHELL or a data file changes. */
-const VERSION = 'mahfuzat-v19';
+const VERSION = 'mahfuzat-v20';
 const SHELL = [
   './',
   'index.html',
@@ -27,8 +27,15 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== 'mahfuzat-metin').map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then((keys) => {
+        const old = keys.filter((k) => !k.startsWith(VERSION) && k !== 'mahfuzat-metin');
+        return Promise.all(old.map((k) => caches.delete(k))).then(() => old.length > 0);
+      })
+      .then((updated) => self.clients.claim().then(() => updated))
+      // An update (not the first install): reload open pages so the new version shows now, not on the launch after.
+      .then((updated) => updated && self.clients.matchAll({ type: 'window' }).then((cs) => cs.forEach((c) => {
+        if (c.navigate) c.navigate(c.url).catch(() => {});
+      })))
   );
 });
 
