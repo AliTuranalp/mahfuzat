@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const L = window.VocabLogic, LK = window.VocabLookup, SY = window.VocabSync, TK = window.Tekrar;
+  const L = window.VocabLogic, LK = window.VocabLookup, SY = window.VocabSync, TK = window.Tekrar, BL = window.Bilet;
   const KEY = 'lexis.v1', SYNC_KEY = 'mahfuzat.sync';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,7 @@
       uykuDualari: 'Uyku duaları', dil: 'Dil', senkron: 'Senkron', yedekDis: 'Yedeği dışa aktar', yedekIc: 'Yedeği içe aktar',
       ekranSifre: 'Ekran Süresi şifresi', kapat: 'Kapat', senkronKapat: 'Senkronu kapat', sifre: 'Şifre', tamam: 'Tamam', sil: 'Sil',
       goster: 'Göster', zor: 'Zor', kolay: 'Kolay', gizle: 'Kelimeleri gizle', tumu: 'Tümü', ogrenildi: 'Öğrenildi', ogrenilmedi: 'Öğrenilmedi',
-      tumAnlamlar: 'Tüm anlamlar', bugunTamam: 'Bugünlük tamam', devam: 'Devam et', bos: 'Henüz bir şey yok', enYeni: 'En yeni', enEski: 'En eski',
+      tumAnlamlar: 'Tüm anlamlar', bugunTamam: 'Bugünlük tamam', bilet: 'Bilet', biletYok: 'Bugün bilet kalmadı', dk: 'dk', devam: 'Devam et', bos: 'Henüz bir şey yok', enYeni: 'En yeni', enEski: 'En eski',
       kitabaGore: 'Kitaba göre', gecenler: 'Geçenler', ilgili: 'İlgili', sonraki: 'Sonraki', onceki: 'Önceki', bitir: 'Bitir', kez: 'kez', kaydedildi: 'Kaydedildi', bulunamadi: 'Bulunamadı',
       acik: 'Açık', kapali: 'Kapalı', dilAdi: 'Türkçe', eklendi: 'Eklendi', yukleniyor: '…',
       silinsin: (x) => '“' + x + '” silinsin mi?', demek: (x) => '“' + x + '” mi?', kartSay: (n) => n + ' kart', sonYedek: (d) => 'Son yedek: ' + d,
@@ -39,7 +39,7 @@
       uykuDualari: 'Bedtime prayers', dil: 'Language', senkron: 'Sync', yedekDis: 'Export backup', yedekIc: 'Import backup',
       ekranSifre: 'Screen Time passcode', kapat: 'Close', senkronKapat: 'Turn sync off', sifre: 'Passcode', tamam: 'Done', sil: 'Delete',
       goster: 'Show', zor: 'Hard', kolay: 'Easy', gizle: 'Hide the words', tumu: 'All', ogrenildi: 'Learned', ogrenilmedi: 'Not learned',
-      tumAnlamlar: 'All meanings', bugunTamam: 'Done for today', devam: 'Keep going', bos: 'Nothing here yet', enYeni: 'Newest', enEski: 'Oldest',
+      tumAnlamlar: 'All meanings', bugunTamam: 'Done for today', bilet: 'Ticket', biletYok: 'No tickets left today', dk: 'min', devam: 'Keep going', bos: 'Nothing here yet', enYeni: 'Newest', enEski: 'Oldest',
       kitabaGore: 'By book', gecenler: 'Matches', ilgili: 'Related', sonraki: 'Next', onceki: 'Previous', bitir: 'Finish', kez: 'times', kaydedildi: 'Saved', bulunamadi: 'No matches',
       acik: 'On', kapali: 'Off', dilAdi: 'English', eklendi: 'Added', yukleniyor: '…',
       silinsin: (x) => 'Delete “' + x + '”?', demek: (x) => 'Did you mean “' + x + '”?', kartSay: (n) => n + ' cards', sonYedek: (d) => 'Last backup: ' + d,
@@ -61,7 +61,7 @@
   function defaults() {
     return {
       words: [], activity: [], lastExportAt: null, wordsAtLastExport: 0,
-      prog: {}, vz: [], hidden: {},
+      prog: {}, vz: [], hidden: {}, bilet: [], bp: null,
       lang: 'tr', filter: 'all', seg: 'k', listSeg: 'k', sortK: 'new', sortV: 'new', risale: true,
       today: { day: '', n: 0 }, pin: ''
     };
@@ -377,6 +377,11 @@
     const done = today().n;
     $('bar').style.width = (done + remaining ? Math.round(done / (done + remaining) * 100) : 100) + '%';
     $('filter-now').textContent = state.filter === 'all' ? '' : t(state.filter === 'v' ? 'vecize' : 'kelime');
+    if (!bmode) return;
+    if (!bmode.left && !bmode.done) { $('filter-now').textContent = t('biletYok'); return; }
+    const n = Math.min(bmode.n, BL.RULES.cards);
+    $('bar').style.width = Math.round(n / BL.RULES.cards * 100) + '%';
+    $('filter-now').textContent = t('bilet') + ' ' + n + '/' + BL.RULES.cards;
   }
 
   function renderCard() {
@@ -387,6 +392,13 @@
     const card = $('card'), hint = $('hint');
     card.className = 'cd';
     hint.hidden = true;
+    if (bmode && bmode.done) {
+      const left = Math.max(1, Math.ceil((bmode.done.until - Date.now()) / 6e4));
+      card.classList.add('center');
+      card.innerHTML = '<div class="done-mark">' + ic('check') + '</div><div class="done">' + left + ' ' + esc(t('dk')) + '</div>';
+      setButtons(B('bgo', APPNAME[bmode.app], true));
+      return;
+    }
     if (!cur) {
       card.classList.add('center');
       card.innerHTML = '<div class="done-mark">' + ic('check') + '</div><div class="done">' + esc(t('bugunTamam')) + '</div>';
@@ -478,8 +490,46 @@
     skipped.delete(cur.id);
     lastText = textOf(cur.id);
     markActive();
+    const ticket = !again && biletCount();
     save();
+    if (ticket) { renderCard(); biletGo(); return; }
     if (hpos < hist.length - 1) goNext(); else nextCard();
+  }
+
+  /* ============ Bilet (js/bilet.js): Instagram / YouTube after 5 cards ============ */
+  // bmode: { app, n, left, done } while Mahfuzat was opened by the "Mahfuzat Instagram/YouTube" shortcut (?from=…).
+  let bmode = null;
+  const APPNAME = { instagram: 'Instagram', youtube: 'YouTube' };
+  function biletStart(app) {
+    const now = Date.now();
+    state.bilet = BL.merge(state.bilet, [], now);
+    const st = BL.status(state.bilet, now);
+    if (!st.active && !st.left && st.night) { bmode = null; openUyku(); return; }
+    const bp = state.bp && state.bp.app === app && now - state.bp.at < 30 * 6e4 ? state.bp.n : 0;   // cards already done toward this ticket
+    bmode = { app, n: st.active ? BL.RULES.cards : bp, left: st.left, done: st.active };
+    ahead = true;
+    showTab('calis');
+    if (bmode.done) { renderCard(); biletGo(); } else if (!cur) nextCard(); else renderCard();
+  }
+  // One more card answered in bilet mode; returns the new ticket after the 5th.
+  function biletCount() {
+    if (!bmode || bmode.done || !bmode.left) return null;
+    const now = Date.now();
+    bmode.n++;
+    state.bp = { n: bmode.n, at: now, app: bmode.app };
+    if (bmode.n < BL.RULES.cards) return null;
+    const tk = BL.grant(now);
+    state.bilet = BL.merge(state.bilet, [tk], now);
+    state.bp = null;
+    bmode.done = tk;
+    return tk;
+  }
+  // Hand the ticket to Shortcuts ("Mahfuzat Bilet" writes its minutes), which then opens the app again.
+  function biletGo() {
+    const now = Date.now();
+    if (!bmode) return;
+    if (bmode.done && bmode.done.until <= now) { biletStart(bmode.app); return; }
+    if (bmode.done) location.href = BL.shortcutURL(bmode.done, now, bmode.app);
   }
 
   $('v-calis').addEventListener('click', (e) => {
@@ -488,6 +538,7 @@
     const act = b.dataset.act;
     if (act === 'show') { cur.stage = 'a'; renderCard(); }
     else if (act === 'hide') { cur.stage = 'q'; renderCard(); }
+    else if (act === 'bgo') biletGo();
     else if (act === 'zor') grade(false);
     else if (act === 'kolay') grade(true);
     else if (act === 'ahead') { ahead = true; nextCard(); }
@@ -1036,7 +1087,7 @@
     syncBusy = true; renderSync();
     const startedAt = changes;
     const payload = SY.prepare(state.words, sync.snapshot, Date.now());
-    payload.extra = { prog: state.prog, vz: state.vz, hidden: state.hidden };
+    payload.extra = { prog: state.prog, vz: state.vz, hidden: state.hidden, bilet: state.bilet };
     return SY.run({ token: sync.token, gistId: sync.gistId }, payload).then((res) => {
       sync.gistId = res.gistId;
       if (changes !== startedAt) { saveSync(); syncAgain = true; return; }
@@ -1044,7 +1095,7 @@
       state.words.forEach((w) => { if (w.lookupTried) tried[w.id] = w.lookupTried; });
       res.words.forEach((w) => { if (tried[w.id]) w.lookupTried = tried[w.id]; });
       state.words = res.words;
-      if (res.extra) { state.prog = res.extra.prog; state.vz = res.extra.vz; state.hidden = res.extra.hidden; }
+      if (res.extra) { state.prog = res.extra.prog; state.vz = res.extra.vz; state.hidden = res.extra.hidden; state.bilet = BL.merge(res.extra.bilet, [], Date.now()); }
       sync.snapshot = SY.snapshotOf(res.words); sync.lastAt = Date.now(); sync.error = '';
       saveSync(); saveLocal();
       setTimeout(backfill, 500);
@@ -1146,6 +1197,8 @@
   if (navigator.onLine !== false) setTimeout(backfill, 2000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'calis' && !cur) nextCard(); });
   if (new URLSearchParams(location.search).get('uyku') === '1') openUyku();
+  const FROM = new URLSearchParams(location.search).get('from');
+  if (FROM && BL.APPS[FROM]) { history.replaceState(null, '', location.pathname); biletStart(FROM); }
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

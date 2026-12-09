@@ -1,6 +1,6 @@
 /* Offline support. Updates arrive on the launch after a deploy.
    Bump VERSION whenever a file in SHELL or a data file changes. */
-const VERSION = 'mahfuzat-v23';
+const VERSION = 'mahfuzat-v24';
 const SHELL = [
   './',
   'index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   'lookup.js',
   'sync.js',
   'tekrar.js',
+  'bilet.js',
   'app.js',
   'vecize.json',
   'uyku.json',

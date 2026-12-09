@@ -123,7 +123,11 @@
     });
     var hidden = Object.assign({}, a.hidden || {});
     Object.keys(b.hidden || {}).forEach(function (k) { hidden[k] = Math.max(hidden[k] || 0, Number(b.hidden[k]) || 1); });
-    return { prog: prog, vz: Object.keys(byId).map(function (k) { return byId[k]; }), hidden: hidden };
+    // Bilet tickets (js/bilet.js): every ticket from every device, once; only the newest 30 are kept.
+    var byAt = {};
+    (a.bilet || []).concat(b.bilet || []).forEach(function (t) { if (t && t.at && t.until) byAt[t.at] = t; });
+    var bilet = Object.keys(byAt).map(function (k) { return byAt[k]; }).sort(function (x, y) { return x.at - y.at; }).slice(-30);
+    return { prog: prog, vz: Object.keys(byId).map(function (k) { return byId[k]; }), hidden: hidden, bilet: bilet };
   }
 
   function live(rows) { return rows.filter(function (r) { return !r.deleted; }); }
@@ -203,7 +207,7 @@
           var stored = null;
           try { stored = texts[1] ? JSON.parse(texts[1]) : null; } catch (e) { stored = null; }
           extra = mergeExtra(stored, payload.extra);
-          files[FILE2] = { content: JSON.stringify({ app: 'mahfuzat', version: 1, updatedAt: now, prog: extra.prog, vz: extra.vz, hidden: extra.hidden }) };
+          files[FILE2] = { content: JSON.stringify({ app: 'mahfuzat', version: 1, updatedAt: now, prog: extra.prog, vz: extra.vz, hidden: extra.hidden, bilet: extra.bilet }) };
         }
         return gh(token, '/gists/' + gist.id, { method: 'PATCH', body: { files: files } }).then(function () {
           return { words: live(merged), gistId: gist.id, extra: extra };
