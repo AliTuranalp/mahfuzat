@@ -41,7 +41,7 @@ html { font-size: 17px; }
 @supports (font: -apple-system-body) { html { font: -apple-system-body; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); }
+html, body { margin: 0; background: var(--bg); color: var(--text); touch-action: manipulation; }  /* no double-tap zoom on quick taps (İpucu); pinch zoom still works */
 body {
   font-family: var(--ui);
   font-size: 1rem;
