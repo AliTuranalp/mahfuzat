@@ -3,7 +3,7 @@
   'use strict';
 
   const L = window.VocabLogic, LK = window.VocabLookup, SY = window.VocabSync, TK = window.Tekrar;
-  const KEY = 'lexis.v1', SYNC_KEY = 'mahfuzat.sync', NEWV = 10;
+  const KEY = 'lexis.v1', SYNC_KEY = 'mahfuzat.sync';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ARAB = /[؀-ۿﭐ-﷿ﹰ-﻿]/;
@@ -15,12 +15,12 @@
       ekle: 'Ekle', calis: 'Çalış', liste: 'Liste', kelime: 'Kelime', vecize: 'Vecize', kelimeler: 'Kelimeler', vecizeler: 'Vecizeler',
       turkcesi: 'Türkçesi', anlami: 'Anlamı', ornek: 'Örnek', risaleOrnek: 'Risale örnekleri', kaydet: 'Kaydet', vecizeMetni: 'Vecize',
       kitap: 'Kitap', sayfa: 'Sayfa', filtre: 'Süz', ipucu: 'İpucu', ayarlar: 'Ayarlar', ara: 'Ara', vazgec: 'Vazgeç', duzenle: 'Düzenle',
-      uykuDualari: 'Uyku duaları', dil: 'Dil', renk: 'Renk', senkron: 'Senkron', yedekDis: 'Yedeği dışa aktar', yedekIc: 'Yedeği içe aktar',
+      uykuDualari: 'Uyku duaları', dil: 'Dil', senkron: 'Senkron', yedekDis: 'Yedeği dışa aktar', yedekIc: 'Yedeği içe aktar',
       ekranSifre: 'Ekran Süresi şifresi', kapat: 'Kapat', senkronKapat: 'Senkronu kapat', sifre: 'Şifre', tamam: 'Tamam', sil: 'Sil',
       goster: 'Göster', zor: 'Zor', kolay: 'Kolay', gizle: 'Kelimeleri gizle', tumu: 'Tümü', ogrenildi: 'Öğrenildi', ogrenilmedi: 'Öğrenilmedi',
       tumAnlamlar: 'Tüm anlamlar', bugunTamam: 'Bugünlük tamam', devam: 'Devam et', bos: 'Henüz bir şey yok', enYeni: 'En yeni', enEski: 'En eski',
       kitabaGore: 'Kitaba göre', gecenler: 'Geçenler', ilgili: 'İlgili', sonraki: 'Sonraki', onceki: 'Önceki', bitir: 'Bitir', kez: 'kez', kaydedildi: 'Kaydedildi', bulunamadi: 'Bulunamadı',
-      acik: 'Açık', kapali: 'Kapalı', altin: 'Altın', ay: 'Ay ışığı', dilAdi: 'Türkçe', eklendi: 'Eklendi', yukleniyor: '…',
+      acik: 'Açık', kapali: 'Kapalı', dilAdi: 'Türkçe', eklendi: 'Eklendi', yukleniyor: '…',
       silinsin: (x) => '“' + x + '” silinsin mi?', demek: (x) => '“' + x + '” mi?', kartSay: (n) => n + ' kart', sonYedek: (d) => 'Son yedek: ' + d,
       yedekYok: 'Henüz yedek alınmadı', ice: (a, s) => a + ' eklendi, ' + s + ' zaten vardı', okunamadi: 'Dosya okunamadı',
       syncKapali: 'Kapalı. Her şey bu telefonda.', syncAcik: (d) => 'Açık. Son senkron ' + d + '.', syncBekle: 'Açık. İlk senkron bekleniyor.',
@@ -36,12 +36,12 @@
       ekle: 'Add', calis: 'Study', liste: 'List', kelime: 'Word', vecize: 'Vecize', kelimeler: 'Words', vecizeler: 'Vecizeler',
       turkcesi: 'Turkish', anlami: 'Meaning', ornek: 'Example', risaleOrnek: 'Risale examples', kaydet: 'Save', vecizeMetni: 'Vecize',
       kitap: 'Book', sayfa: 'Page', filtre: 'Filter', ipucu: 'Hint', ayarlar: 'Settings', ara: 'Search', vazgec: 'Cancel', duzenle: 'Edit',
-      uykuDualari: 'Bedtime prayers', dil: 'Language', renk: 'Colour', senkron: 'Sync', yedekDis: 'Export backup', yedekIc: 'Import backup',
+      uykuDualari: 'Bedtime prayers', dil: 'Language', senkron: 'Sync', yedekDis: 'Export backup', yedekIc: 'Import backup',
       ekranSifre: 'Screen Time passcode', kapat: 'Close', senkronKapat: 'Turn sync off', sifre: 'Passcode', tamam: 'Done', sil: 'Delete',
       goster: 'Show', zor: 'Hard', kolay: 'Easy', gizle: 'Hide the words', tumu: 'All', ogrenildi: 'Learned', ogrenilmedi: 'Not learned',
       tumAnlamlar: 'All meanings', bugunTamam: 'Done for today', devam: 'Keep going', bos: 'Nothing here yet', enYeni: 'Newest', enEski: 'Oldest',
       kitabaGore: 'By book', gecenler: 'Matches', ilgili: 'Related', sonraki: 'Next', onceki: 'Previous', bitir: 'Finish', kez: 'times', kaydedildi: 'Saved', bulunamadi: 'No matches',
-      acik: 'On', kapali: 'Off', altin: 'Gold', ay: 'Moonlight', dilAdi: 'English', eklendi: 'Added', yukleniyor: '…',
+      acik: 'On', kapali: 'Off', dilAdi: 'English', eklendi: 'Added', yukleniyor: '…',
       silinsin: (x) => 'Delete “' + x + '”?', demek: (x) => 'Did you mean “' + x + '”?', kartSay: (n) => n + ' cards', sonYedek: (d) => 'Last backup: ' + d,
       yedekYok: 'No backup yet', ice: (a, s) => a + ' added, ' + s + ' already here', okunamadi: 'Could not read that file',
       syncKapali: 'Off. Everything stays on this phone.', syncAcik: (d) => 'On. Last sync ' + d + '.', syncBekle: 'On. Waiting for the first sync.',
@@ -62,8 +62,8 @@
     return {
       words: [], activity: [], lastExportAt: null, wordsAtLastExport: 0,
       prog: {}, vz: [], hidden: {},
-      lang: 'tr', theme: 'gold', filter: 'all', seg: 'k', listSeg: 'k', sortK: 'new', sortV: 'new', risale: true,
-      today: { day: '', n: 0, nv: 0 }, pin: ''
+      lang: 'tr', filter: 'all', seg: 'k', listSeg: 'k', sortK: 'new', sortV: 'new', risale: true,
+      today: { day: '', n: 0 }, pin: ''
     };
   }
   const state = (function () {
@@ -80,7 +80,7 @@
 
   function today() {
     const k = L.dayKey(new Date());
-    if (!state.today || state.today.day !== k) state.today = { day: k, n: 0, nv: 0 };
+    if (!state.today || state.today.day !== k) state.today = { day: k, n: 0 };
     return state.today;
   }
 
@@ -263,9 +263,6 @@
     document.querySelectorAll('[data-ta]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.ta)); });
     $('e-word').setAttribute('aria-label', t('kelime'));
   }
-  function applyTheme() {
-    document.documentElement.classList.toggle('moon', state.theme === 'moon');
-  }
 
   /* ---------- tabs & pages ---------- */
 
@@ -331,7 +328,7 @@
 
   function nextCard() {
     const items = studyItems();
-    const order = TK.queue(items, state.prog, Date.now(), { newV: Math.max(0, NEWV - today().nv), ahead: ahead });
+    const order = TK.queue(items, state.prog, Date.now(), { ahead: ahead });
     remaining = order.length;
     let left = order.filter((x) => !skipped.has(x));
     if (!left.length && skipped.size) { skipped.clear(); left = order; }
@@ -476,11 +473,7 @@
     const again = e.graded && now && e.after && now.last === e.after.last;   // he went back and changed his answer
     const before = again ? e.before : now;
     state.prog[cur.id] = TK.grade(before, good, Date.now(), { quick: cur.kind === 'v' && cur.id[0] === 'r', ty: cur.type, si: cur.si >= 0 ? cur.si : undefined });
-    if (!again) {
-      const td = today();
-      td.n++;
-      if (cur.kind === 'v' && cur.id[0] === 'r' && (!before || !before.n)) td.nv++;
-    }
+    if (!again) today().n++;
     Object.assign(e, { graded: true, before, after: state.prog[cur.id] });
     skipped.delete(cur.id);
     lastText = textOf(cur.id);
@@ -961,7 +954,6 @@
   function daytime() { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 360 && m < 1290; }
   function renderSettings() {
     $('a-dil-v').textContent = t('dilAdi');
-    $('a-renk-v').textContent = t(state.theme === 'moon' ? 'ay' : 'altin');
     $('a-sync-v').textContent = t(sync.token ? 'acik' : 'kapali');
     $('a-pin-v').textContent = !state.pin ? '—' : daytime() ? state.pin.split('').join(' ') : '• • • •';
     $('a-backup').textContent = state.lastExportAt ? t('sonYedek')(fmtDate(state.lastExportAt)) : t('yedekYok');
@@ -970,9 +962,6 @@
   $('a-uyku').addEventListener('click', openUyku);
   $('a-dil').addEventListener('click', (e) => menu(e.currentTarget, [['tr', 'Türkçe'], ['en', 'English']].map((o) => ({
     label: o[1], on: state.lang === o[0], run: () => { state.lang = o[0]; saveLocal(); applyLang(); renderSettings(); }
-  }))));
-  $('a-renk').addEventListener('click', (e) => menu(e.currentTarget, [['gold', 'altin'], ['moon', 'ay']].map((o) => ({
-    label: t(o[1]), on: state.theme === o[0], run: () => { state.theme = o[0]; saveLocal(); applyTheme(); renderSettings(); }
   }))));
   $('a-pin').addEventListener('click', () => { $('pin-in').value = daytime() ? state.pin : ''; $('pin-dialog').showModal(); });
   $('pin-form').addEventListener('submit', (e) => { e.preventDefault(); state.pin = $('pin-in').value.replace(/\D/g, ''); saveLocal(); $('pin-dialog').close(); renderSettings(); });
@@ -1116,7 +1105,7 @@
     if (uStep === 6) {
       if (!uVec) {
         const items = vecizeList();
-        const order = TK.queue(items, state.prog, Date.now(), { newV: 0, ahead: true });
+        const order = TK.queue(items, state.prog, Date.now(), { ahead: true });
         uVec = order[0] || (items.length ? items[Math.floor(Math.random() * items.length)].id : null);
       }
       const v = uVec && vecById(uVec);
@@ -1144,7 +1133,6 @@
 
   /* ---------- boot ---------- */
 
-  applyTheme();
   applyLang();
   showTab('calis');
   getJSON('vecize.json').then((v) => {

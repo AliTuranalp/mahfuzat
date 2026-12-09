@@ -1,25 +1,25 @@
-/* ============ Mahfuzat — dark, one accent (--ac), Risale text in a book face ============ */
+/* ============ Mahfuzat — dark, one accent (--ac, Ay ışığı), Risale text in a book face ============ */
 @font-face { font-family: Souv; src: url('souvenir.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: Souv; src: url('souvenir-b.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: OTaha; src: url('osmantaha.woff2') format('woff2'); font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
 
 :root {
-  /* Altın (default) */
-  --ac: #f5b942;
-  --ach: color-mix(in oklab, #f5b942 27%, transparent);
+  /* Ay ışığı */
+  --ac: #c4d3e1;
+  --ach: color-mix(in oklab, #c4d3e1 24%, transparent);
   --on-ac: #000;
   --bg: #000;
-  --card: #1c1c1e;
-  --fill: #2c2c2e;
-  --fill-t: #fff;
+  --card: #161a1f;
+  --fill: #222932;
+  --fill-t: #e2eaf2;
   --sep: #38383a;
   --text: #fff;
-  --muted: rgba(235, 235, 245, .6);
-  --faint: rgba(235, 235, 245, .34);
-  --seg-on: #636366;
-  --cap-bg: rgba(46, 46, 50, .62);
-  --cap-t: #ebebf5;
-  --cap-on: rgba(255, 255, 255, .12);
+  --muted: #b9c9da;
+  --faint: rgba(196, 211, 225, .5);
+  --seg-on: #3a4552;
+  --cap-bg: rgba(38, 46, 56, .64);
+  --cap-t: rgba(208, 221, 234, .78);
+  --cap-on: rgba(196, 211, 225, .16);
   --green: #30d158;
   --red: #ff453a;
 
@@ -34,21 +34,6 @@
   --below: calc(var(--cap-b) + var(--cap-h) + 16px);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: dark;
-}
-
-/* Ay ışığı: lighter accent, used in more places */
-html.moon {
-  --ac: #c4d3e1;
-  --ach: color-mix(in oklab, #c4d3e1 24%, transparent);
-  --card: #161a1f;
-  --fill: #222932;
-  --fill-t: #e2eaf2;
-  --muted: #b9c9da;
-  --faint: rgba(196, 211, 225, .5);
-  --seg-on: #3a4552;
-  --cap-bg: rgba(38, 46, 56, .64);
-  --cap-t: rgba(208, 221, 234, .78);
-  --cap-on: rgba(196, 211, 225, .16);
 }
 
 /* Dynamic Type: on iPhone 1rem follows the text size set in iOS Settings */

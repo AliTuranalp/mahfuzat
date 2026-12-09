@@ -101,10 +101,10 @@
     return o;
   }
 
-  // items: [{ id, kind: 'k'|'v', createdAt, known, order }]. Returns ids in study order: words and vecize mixed
-  // (each next card is a word or a vecize in proportion to how many of each are waiting); within each,
-  // due cards first (least likely remembered first), then new ones. His own new words and vecize enter at once;
-  // only the 250 old vecize are introduced at most newV a day. ahead = nothing is due: keep going with the soonest due.
+  // items: [{ id, kind: 'k'|'v', createdAt, known, order }]. Returns ids in study order: every due card first
+  // (least likely remembered first within each kind), then the new ones. Both parts mix words and vecize: each
+  // next card is a word or a vecize in proportion to how many of each are waiting, so with 250 vecize and 30
+  // words most cards are vecize. No daily limit. ahead = nothing is due or new: keep going with the soonest due.
   function queue(items, prog, now, opts) {
     opts = opts || {};
     var rng = opts.rng || Math.random;
@@ -121,11 +121,10 @@
     var newest = function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); };
     dueW.sort(byRisk); dueV.sort(byRisk); newW.sort(newest); newU.sort(newest);
     newK.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
-    var newV = Math.max(0, opts.newV == null ? 10 : opts.newV);
-    var out = mix(dueW.concat(newW), dueV.concat(newU, newK.slice(0, newV)), rng);
+    var out = mix(dueW, dueV, rng).concat(mix(newW, newU.concat(newK), rng));
     if (!out.length && opts.ahead) {
       later.sort(function (a, b) { return prog[a.id].due - prog[b.id].due; });
-      out = later.concat(newK.slice(newV));
+      out = later;
     }
     return out.map(function (it) { return it.id; });
   }
