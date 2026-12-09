@@ -496,7 +496,7 @@
     if (hpos < hist.length - 1) goNext(); else nextCard();
   }
 
-  /* ============ Bilet (js/bilet.js): Instagram / YouTube after 5 cards ============ */
+  /* ============ Bilet (bilet.js): Instagram / YouTube after 5 cards ============ */
   // bmode: { app, n, left, done } while Mahfuzat was opened by the "Mahfuzat Instagram/YouTube" shortcut (?from=…).
   let bmode = null;
   const APPNAME = { instagram: 'Instagram', youtube: 'YouTube' };
