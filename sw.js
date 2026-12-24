@@ -1,6 +1,6 @@
 /* Offline support. Updates arrive on the launch after a deploy.
    Bump VERSION whenever a file in SHELL or a data file changes. */
-const VERSION = 'mahfuzat-v25';
+const VERSION = 'mahfuzat-v26';
 const SHELL = [
   './',
   'index.html',
@@ -59,6 +59,10 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (url.origin !== location.origin) return;
+
+  // Shortcut downloads and their page go straight to the network. Safari fails a download that
+  // passes through here, and the offline fallback then hands over index.html (".shortcut.html").
+  if (/\.shortcut$|\/(kisayol|kestirme)\.html$/.test(url.pathname)) return;
 
   // Big data files and fonts change only with a new VERSION: cache first, no background refresh.
   if (/\/(data|fonts)\//.test(url.pathname) || /\.(woff2|json)$/.test(url.pathname) && !/manifest\.json$/.test(url.pathname)) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Mahfuzat kısayollar</title>
+<title>Mahfuzat</title>
 <style>
   html, body { margin: 0; background: #0e1114; color: #e2eaf2; font: 17px/1.4 -apple-system, system-ui, sans-serif; touch-action: manipulation; }
   main { max-width: 420px; margin: 0 auto; padding: 48px 20px; display: grid; gap: 14px; }
@@ -18,5 +18,17 @@
   <a href="Mahfuzat%20Instagram.shortcut" download>Mahfuzat Instagram</a>
   <a href="Mahfuzat%20YouTube.shortcut" download>Mahfuzat YouTube</a>
 </main>
+<script>
+  // Load each file first and link to that copy, so an older cached version of the app cannot swap it for a web page.
+  document.querySelectorAll('a').forEach(async (a) => {
+    try {
+      const res = await fetch(a.href, { cache: 'reload' });
+      const buf = await res.arrayBuffer();
+      if (!res.ok || new TextDecoder().decode(buf.slice(0, 4)) !== 'AEA1') return;
+      a.download = a.textContent + '.shortcut';
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
+    } catch (e) { /* the plain link stays */ }
+  });
+</script>
 </body>
 </html>
