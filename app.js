@@ -1006,7 +1006,7 @@
   function renderSettings() {
     $('a-dil-v').textContent = t('dilAdi');
     $('a-sync-v').textContent = t(sync.token ? 'acik' : 'kapali');
-    $('a-pin-v').textContent = !state.pin ? '—' : daytime() ? state.pin.split('').join(' ') : '• • • •';
+    $('a-pin-v').textContent = state.pin ? '• • • •' : '—';
     $('a-backup').textContent = state.lastExportAt ? t('sonYedek')(fmtDate(state.lastExportAt)) : t('yedekYok');
   }
   function openSettings() { renderSettings(); openPage('p-ayar'); }
@@ -1014,8 +1014,9 @@
   $('a-dil').addEventListener('click', (e) => menu(e.currentTarget, [['tr', 'Türkçe'], ['en', 'English']].map((o) => ({
     label: o[1], on: state.lang === o[0], run: () => { state.lang = o[0]; saveLocal(); applyLang(); renderSettings(); }
   }))));
-  $('a-pin').addEventListener('click', () => { $('pin-in').value = daytime() ? state.pin : ''; $('pin-dialog').showModal(); });
-  $('pin-form').addEventListener('submit', (e) => { e.preventDefault(); state.pin = $('pin-in').value.replace(/\D/g, ''); saveLocal(); $('pin-dialog').close(); renderSettings(); });
+  let pinHidden = false; // opened at night with a saved passcode: an empty box then means "unchanged", not "delete"
+  $('a-pin').addEventListener('click', () => { pinHidden = !!state.pin && !daytime(); $('pin-in').value = pinHidden ? '' : state.pin; $('pin-dialog').showModal(); });
+  $('pin-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('pin-in').value.replace(/\D/g, ''); if (v || !pinHidden) state.pin = v; saveLocal(); $('pin-dialog').close(); renderSettings(); });
 
   /* ---------- backup ---------- */
 
